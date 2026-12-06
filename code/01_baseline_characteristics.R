@@ -1,4 +1,3 @@
-
 # DATA 550 Midterm Project
 # Coder 1: Baseline Characteristics (Table 1)
 
@@ -74,3 +73,81 @@ write.csv(table1, "outputs/table1_baseline.csv",
 
 # Display table in console
 print(table1, row.names = FALSE)
+
+# Create baseline characteristics figure
+library(ggplot2)
+
+baseline_plot_data <- do.call(rbind, lapply(groups, function(group) {
+  d <- f75[!is.na(f75$arm) & f75$arm == group, ]
+  
+  data.frame(
+    arm = group,
+    Characteristic = c("Female", "Male", "Currently breastfeeding"),
+    Percentage = c(
+      mean(d$sex == "Female", na.rm = TRUE) * 100,
+      mean(d$sex == "Male", na.rm = TRUE) * 100,
+      mean(d$bfeeding == "Yes", na.rm = TRUE) * 100
+    )
+  )
+}))
+
+baseline_plot_data$Characteristic <- factor(
+  baseline_plot_data$Characteristic,
+  levels = c("Female", "Male", "Currently breastfeeding")
+)
+
+# Apply treatment group configuration
+baseline_config <- yaml::read_yaml("config.yml")
+
+if (baseline_config$treatment_group == "modified") {
+  baseline_plot_data <- subset(
+    baseline_plot_data,
+    arm == "Modified F75 (intervention)"
+  )
+} else if (baseline_config$treatment_group == "standard") {
+  baseline_plot_data <- subset(
+    baseline_plot_data,
+    arm == "Standard F75"
+  )
+}
+
+# Generate grouped bar chart
+baseline_plot <- ggplot(
+  baseline_plot_data,
+  aes(x = Characteristic, y = Percentage, fill = arm)
+) +
+  geom_col(position = position_dodge(0.8), width = 0.7) +
+  geom_text(
+    aes(label = sprintf("%.1f%%", Percentage)),
+    position = position_dodge(0.8),
+    vjust = -0.5,
+    size = 3.5
+  ) +
+  scale_fill_manual(
+    values = c(
+      "Modified F75 (intervention)" = "#F8766D",
+      "Standard F75" = "#00BFC4"
+    )
+  ) +
+  scale_y_continuous(limits = c(0, 100)) +
+  labs(
+    title = "Baseline Categorical Characteristics by Treatment Group",
+    x = "Baseline Characteristics",
+    y = "Percentage (%)",
+    fill = "Treatment Group",
+    caption = "Percentages calculated using nonmissing observations."
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    legend.position = "bottom"
+  )
+
+# Save baseline figure
+ggsave(
+  "outputs/baseline_characteristics_plot.png",
+  plot = baseline_plot,
+  width = 8,
+  height = 6,
+  dpi = 300
+)

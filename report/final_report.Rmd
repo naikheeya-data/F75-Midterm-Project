@@ -93,6 +93,14 @@ knitr::kable(
 )
 ```
 
+### Baseline Characteristics Figure
+
+```{r baseline-figure}
+knitr::include_graphics(
+  file.path(project_dir, "outputs", "baseline_characteristics_plot.png")
+)
+```
+
 ## Nutritional Changes
 
 ```{r nutritional-table}
